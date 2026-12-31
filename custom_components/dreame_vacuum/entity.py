@@ -420,22 +420,30 @@ class DreameVacuumEntity(CoordinatorEntity[DreameVacuumDataUpdateCoordinator]):
         # before `info` is populated, so entities are never added unlinked during
         # the transient window where the device is connected but info is pending.
         # identifiers/connections are unchanged -> no unique_id migration.
-        info = DeviceInfo(
-            connections={(CONNECTION_NETWORK_MAC, self.device.mac)},
-            identifiers={(DOMAIN, self.device.mac)},
-            name=self.device.name,
-            serial_number=(
-                str(self.device.status.serial_number)
-                if self.device.status and self.device.status.serial_number is not None
-                else None
-            ),
+        connections = {(CONNECTION_NETWORK_MAC, self.device.mac)}
+        identifiers = {(DOMAIN, self.device.mac)}
+        serial_number = (
+            str(self.device.status.serial_number)
+            if self.device.status and self.device.status.serial_number is not None
+            else None
         )
-        if self.device.info:
-            info["manufacturer"] = self.device.info.manufacturer
-            info["model"] = self.device.info.model
-            info["sw_version"] = self.device.info.firmware_version
-            info["hw_version"] = self.device.info.hardware_version
-        return info
+        if not self.device.info:
+            return DeviceInfo(
+                connections=connections,
+                identifiers=identifiers,
+                name=self.device.name,
+                serial_number=serial_number,
+            )
+        return DeviceInfo(
+            connections=connections,
+            identifiers=identifiers,
+            name=self.device.name,
+            serial_number=serial_number,
+            manufacturer=self.device.info.manufacturer,
+            model=self.device.info.model,
+            sw_version=self.device.info.firmware_version,
+            hw_version=self.device.info.hardware_version,
+        )
 
     @property
     def available(self) -> bool:
