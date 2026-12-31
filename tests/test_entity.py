@@ -378,6 +378,18 @@ def test_device_info_full_with_info(coordinator):
     assert info["hw_version"] == "hw-1"
 
 
+def test_device_info_does_not_assign_items(coordinator, monkeypatch):
+    """Item assignment on DeviceInfo is deprecated since Home Assistant 2026.12."""
+
+    class NoItemAssignment(dict):
+        def __setitem__(self, key, value):
+            raise AssertionError(f"item assignment of {key!r}")
+
+    monkeypatch.setattr("custom_components.dreame_vacuum.entity.DeviceInfo", NoItemAssignment)
+    ent = _entity(coordinator, DreameVacuumEntityDescription(key="x"))
+    assert ent.device_info["manufacturer"] == "Dreame"
+
+
 def test_device_info_without_info_block(coordinator):
     ent = _entity(coordinator, DreameVacuumEntityDescription(key="x"))
     coordinator.device.info = None
